@@ -50,4 +50,12 @@ public class CustomerController {
         return customerService.getCustomerById(id);
     }
 
+    @DeleteMapping("{customerId}")
+    public ResponseEntity deleteById(@PathVariable("customerId") UUID customerId){
+
+        customerService.deleteById(customerId);
+
+        return new ResponseEntity(HttpStatus.NO_CONTENT);
+    }
+
 }
