@@ -3,6 +3,7 @@ package guru.springframework.spring6restmvc.controller;
 import guru.springframework.spring6restmvc.entities.Beer;
 import guru.springframework.spring6restmvc.mappers.BeerMapper;
 import guru.springframework.spring6restmvc.model.BeerDTO;
+import guru.springframework.spring6restmvc.model.BeerStyle;
 import guru.springframework.spring6restmvc.repositories.BeerRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -125,6 +127,36 @@ class BeerControllerIT {
         List<BeerDTO> dtos = beerController.listBeers();
 
         assertThat(dtos.size()).isEqualTo(0);
+    }
+
+    @Rollback
+    @Transactional
+    @Test
+    void patchBeerTest() {
+        var firstBeer = beerRepository.findAll().getFirst();
+
+        var beerDTO = beerMapper.beerToBeerDto(firstBeer);
+        beerDTO.setBeerName("Patched Beer");
+        beerDTO.setBeerStyle(BeerStyle.LAGER);
+        beerDTO.setPrice(new BigDecimal("15.00"));
+
+        var responseEntity = beerController.updateBeerPatchById(beerDTO.getId(), beerDTO);
+
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(204));
+
+        var patchedBeer = beerRepository.findById(firstBeer.getId()).get();
+
+        assertThat(patchedBeer).isNotNull();
+        assertThat(patchedBeer.getBeerName()).isEqualTo(beerDTO.getBeerName());
+        assertThat(patchedBeer.getBeerStyle()).isEqualTo(beerDTO.getBeerStyle());
+        assertThat(patchedBeer.getPrice()).isEqualTo(beerDTO.getPrice());
+    }
+
+    @Test
+    void testPatchNotFound() {
+        assertThrows(NotFoundException.class, () -> {
+            beerController.updateBeerPatchById(UUID.randomUUID(), BeerDTO.builder().build());
+        });
     }
 }
 

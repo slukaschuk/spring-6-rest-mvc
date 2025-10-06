@@ -70,7 +70,18 @@ public class BeerServiceJPA implements BeerService {
     }
 
     @Override
-    public void patchBeerById(UUID beerId, BeerDTO beer) {
+    public Optional<BeerDTO> patchBeerById(UUID beerId, BeerDTO beer) {
+        AtomicReference<Optional<BeerDTO>> atomicReference = new AtomicReference<>();
 
+        beerRepository.findById(beerId).ifPresentOrElse(foundBeer -> {
+            foundBeer.setBeerName(beer.getBeerName() != null ? beer.getBeerName() : foundBeer.getBeerName());
+            foundBeer.setBeerStyle(beer.getBeerStyle() != null ? beer.getBeerStyle() : foundBeer.getBeerStyle());
+            foundBeer.setUpc(beer.getUpc() != null ? beer.getUpc() : foundBeer.getUpc());
+            foundBeer.setPrice(beer.getPrice() != null ? beer.getPrice() : foundBeer.getPrice());
+            atomicReference.set(Optional.of(beerMapper
+                    .beerToBeerDto(beerRepository.save(foundBeer))));
+        }, () -> atomicReference.set(Optional.empty()));
+
+        return atomicReference.get();
     }
 }
