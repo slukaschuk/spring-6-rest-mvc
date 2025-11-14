@@ -4,6 +4,8 @@ import guru.springframework.spring6restmvc.mappers.CustomerMapper;
 import guru.springframework.spring6restmvc.model.CustomerDTO;
 import guru.springframework.spring6restmvc.repositories.CustomerRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -17,6 +19,7 @@ import java.util.stream.Collectors;
 /**
  * Created by jt, Spring Framework Guru.
  */
+@Slf4j
 @Service
 @Primary
 @RequiredArgsConstructor
@@ -24,14 +27,20 @@ public class CustomerServiceJPA implements CustomerService {
     private final CustomerRepository customerRepository;
     private final CustomerMapper customerMapper;
 
+    @Cacheable(cacheNames = "customerCache", key = "#uuid")
     @Override
     public Optional<CustomerDTO> getCustomerById(UUID uuid) {
+        log.info("Get customer by Id - in service");
+
         return Optional.ofNullable(customerMapper
                 .customerToCustomerDto(customerRepository.findById(uuid).orElse(null)));
     }
 
+    @Cacheable(cacheNames = "customersCache")
     @Override
     public List<CustomerDTO> getAllCustomers() {
+        log.info("All customers - in service");
+
         return customerRepository.findAll().stream()
                 .map(customerMapper::customerToCustomerDto)
                 .collect(Collectors.toList());
